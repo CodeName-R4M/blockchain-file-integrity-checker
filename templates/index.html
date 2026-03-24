@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain File Verification</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Framer Motion (via CDN for animations) -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        },
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .dropzone-active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.05);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-[#020617] text-slate-200 min-h-screen font-sans selection:bg-brand-500/30">
+    <!-- Background Elements -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
+        <div class="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-brand-500/10 rounded-full blur-[120px] animate-pulse-slow"></div>
+        <div class="absolute top-[20%] -right-[5%] w-[30%] h-[30%] bg-indigo-500/10 rounded-full blur-[100px] animate-pulse-slow" style="animation-delay: 1s;"></div>
+        <div class="absolute -bottom-[10%] left-[20%] w-[35%] h-[35%] bg-purple-500/10 rounded-full blur-[110px] animate-pulse-slow" style="animation-delay: 2s;"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 py-8 lg:py-16">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-16 gap-6">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-brand-500/20 rounded-xl border border-brand-500/30">
+                    <i data-lucide="shield-check" class="w-8 h-8 text-brand-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-white">File Verification</h1>
+                    <p class="text-sm text-slate-400 font-medium">On-Chain Protocol</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-4 py-2 bg-slate-800/50 rounded-full border border-slate-700/50">
+                <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Network Connected</span>
+            </div>
+        </header>
+
+        <main class="max-w-4xl mx-auto space-y-8">
+            <!-- Simplified Header Section -->
+            <div class="text-center space-y-4 mb-12">
+                <h2 class="text-4xl lg:text-5xl font-extrabold leading-tight text-white">
+                    Immutable Proof of <span class="gradient-text">File Integrity</span>
+                </h2>
+                <p class="text-lg text-slate-400 max-w-2xl mx-auto">
+                    Securely register and verify any document's authenticity using SHA-256 fingerprints on an immutable blockchain ledger.
+                </p>
+            </div>
+
+            <!-- Actions Container -->
+            <div class="space-y-8">
+                <!-- Action Tabs -->
+                <div class="glass rounded-[2rem] p-8 shadow-2xl">
+                    <div class="flex gap-1 bg-slate-900/50 p-1 rounded-xl mb-8 border border-slate-800">
+                        <button id="tab-upload" onclick="switchTab('upload')" class="flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 bg-brand-600 text-white shadow-lg">
+                            <div class="flex items-center justify-center gap-2">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Upload & Register</span>
+                            </div>
+                        </button>
+                        <button id="tab-verify" onclick="switchTab('verify')" class="flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-white hover:bg-slate-800">
+                            <div class="flex items-center justify-center gap-2">
+                                <i data-lucide="search-check" class="w-4 h-4"></i>
+                                <span>Verify Authenticity</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Upload Panel -->
+                    <div id="panel-upload" class="space-y-6">
+                        <div class="text-center md:text-left">
+                            <h3 class="text-xl font-bold text-white mb-2">Register New File</h3>
+                            <p class="text-sm text-slate-400">Store a permanent cryptographic proof of this file on the blockchain.</p>
+                        </div>
+
+                        <div class="relative group">
+                            <label id="dropzone-upload" class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-700 rounded-2xl cursor-pointer hover:border-brand-500/50 hover:bg-brand-500/5 transition-all duration-300">
+                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                    <div class="p-4 bg-slate-800/50 rounded-full mb-4 group-hover:scale-110 transition-transform duration-300">
+                                        <i data-lucide="file-plus" class="w-8 h-8 text-brand-400"></i>
+                                    </div>
+                                    <p class="mb-2 text-sm text-slate-300 font-semibold">Click to upload or drag and drop</p>
+                                    <p class="text-xs text-slate-500">Any file size up to 50MB</p>
+                                </div>
+                                <input type="file" id="uploadFileInput" class="hidden" onchange="handleFileSelect('upload')" />
+                            </label>
+                            <div id="file-info-upload" class="hidden absolute inset-0 flex items-center justify-center bg-slate-900/90 backdrop-blur-sm rounded-2xl border border-brand-500/30 p-4">
+                                <div class="flex items-center gap-4 w-full">
+                                    <div class="p-3 bg-brand-500/20 rounded-xl">
+                                        <i data-lucide="file" class="w-6 h-6 text-brand-400"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p id="file-name-upload" class="text-sm font-bold text-white truncate"></p>
+                                        <p id="file-size-upload" class="text-xs text-slate-400"></p>
+                                    </div>
+                                    <button onclick="clearFile('upload')" class="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-colors">
+                                        <i data-lucide="x" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btn-upload" onclick="executeAction('upload')" class="w-full py-4 px-6 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl shadow-lg shadow-brand-900/20 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                            <span>Register on Blockchain</span>
+                        </button>
+                    </div>
+
+                    <!-- Verify Panel -->
+                    <div id="panel-verify" class="hidden space-y-6">
+                        <div class="text-center md:text-left">
+                            <h3 class="text-xl font-bold text-white mb-2">Verify Integrity</h3>
+                            <p class="text-sm text-slate-400">Check if this file matches any existing blockchain record.</p>
+                        </div>
+
+                        <div class="relative group">
+                            <label id="dropzone-verify" class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-700 rounded-2xl cursor-pointer hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all duration-300">
+                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                    <div class="p-4 bg-slate-800/50 rounded-full mb-4 group-hover:scale-110 transition-transform duration-300">
+                                        <i data-lucide="search" class="w-8 h-8 text-emerald-400"></i>
+                                    </div>
+                                    <p class="mb-2 text-sm text-slate-300 font-semibold">Select file to verify</p>
+                                    <p class="text-xs text-slate-500">Hash will be computed locally</p>
+                                </div>
+                                <input type="file" id="verifyFileInput" class="hidden" onchange="handleFileSelect('verify')" />
+                            </label>
+                            <div id="file-info-verify" class="hidden absolute inset-0 flex items-center justify-center bg-slate-900/90 backdrop-blur-sm rounded-2xl border border-emerald-500/30 p-4">
+                                <div class="flex items-center gap-4 w-full">
+                                    <div class="p-3 bg-emerald-500/20 rounded-xl">
+                                        <i data-lucide="file" class="w-6 h-6 text-emerald-400"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p id="file-name-verify" class="text-sm font-bold text-white truncate"></p>
+                                        <p id="file-size-verify" class="text-xs text-slate-400"></p>
+                                    </div>
+                                    <button onclick="clearFile('verify')" class="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-400 transition-colors">
+                                        <i data-lucide="x" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btn-verify" onclick="executeAction('verify')" class="w-full py-4 px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-900/20 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            <span>Verify Document</span>
+                        </button>
+                    </div>
+
+                    <!-- Status/Results Section -->
+                    <div id="status-container" class="mt-8 hidden">
+                        <!-- Loading State -->
+                        <div id="status-loading" class="hidden">
+                            <div class="flex items-center gap-4 p-6 bg-slate-800/50 rounded-2xl border border-slate-700 animate-pulse">
+                                <div class="relative">
+                                    <div class="w-10 h-10 border-4 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
+                                </div>
+                                <div>
+                                    <p id="loading-text" class="text-sm font-bold text-white">Processing Transaction...</p>
+                                    <p class="text-xs text-slate-400 mt-1">Please do not refresh the page.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Result State -->
+                        <div id="status-result" class="hidden transition-all duration-500 transform translate-y-4 opacity-0">
+                            <!-- Success Template -->
+                            <div id="result-success" class="hidden p-6 rounded-2xl border bg-emerald-500/5 border-emerald-500/30">
+                                <div class="flex items-start gap-4 mb-6">
+                                    <div class="p-2 bg-emerald-500/20 rounded-lg">
+                                        <i data-lucide="check" class="w-5 h-5 text-emerald-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 id="success-title" class="text-lg font-bold text-emerald-400">Successfully Registered</h4>
+                                        <p id="success-message" class="text-sm text-slate-400"></p>
+                                    </div>
+                                </div>
+                                <div id="success-details" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <!-- Dynamic details inserted here -->
+                                </div>
+                            </div>
+
+                            <!-- Error Template -->
+                            <div id="result-error" class="hidden p-6 rounded-2xl border bg-red-500/5 border-red-500/30">
+                                <div class="flex items-start gap-4">
+                                    <div class="p-2 bg-red-500/20 rounded-lg">
+                                        <i data-lucide="alert-circle" class="w-5 h-5 text-red-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 id="error-title" class="text-lg font-bold text-red-400">Operation Failed</h4>
+                                        <p id="error-message" class="text-sm text-slate-400"></p>
+                                        <p id="error-hint" class="text-xs text-red-400/60 mt-2 font-medium"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        let currentTab = 'upload';
+        let files = {
+            upload: null,
+            verify: null
+        };
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // UI Updates for buttons
+            const btnUpload = document.getElementById('tab-upload');
+            const btnVerify = document.getElementById('tab-verify');
+            const panelUpload = document.getElementById('panel-upload');
+            const panelVerify = document.getElementById('panel-verify');
+
+            if (tab === 'upload') {
+                btnUpload.className = "flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 bg-brand-600 text-white shadow-lg";
+                btnVerify.className = "flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-white hover:bg-slate-800";
+                panelUpload.classList.remove('hidden');
+                panelVerify.classList.add('hidden');
+            } else {
+                btnVerify.className = "flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 bg-emerald-600 text-white shadow-lg";
+                btnUpload.className = "flex-1 py-3 px-6 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-white hover:bg-slate-800";
+                panelVerify.classList.remove('hidden');
+                panelUpload.classList.add('hidden');
+            }
+            
+            // Hide results when switching tabs
+            document.getElementById('status-container').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (!+bytes) return '0 Bytes'
+            const k = 1024
+            const dm = decimals < 0 ? 0 : decimals
+            const sizes = ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB']
+            const i = Math.floor(Math.log(bytes) / Math.log(k))
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+        }
+
+        function handleFileSelect(type) {
+            const input = document.getElementById(`${type}FileInput`);
+            const fileInfo = document.getElementById(`file-info-${type}`);
+            const fileName = document.getElementById(`file-name-${type}`);
+            const fileSize = document.getElementById(`file-size-${type}`);
+
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                files[type] = file;
+                fileName.textContent = file.name;
+                fileSize.textContent = formatBytes(file.size);
+                fileInfo.classList.remove('hidden');
+            }
+        }
+
+        function clearFile(type) {
+            const input = document.getElementById(`${type}FileInput`);
+            const fileInfo = document.getElementById(`file-info-${type}`);
+            input.value = '';
+            files[type] = null;
+            fileInfo.classList.add('hidden');
+        }
+
+        async function copyToClipboard(text, btn) {
+            try {
+                await navigator.clipboard.writeText(text);
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="check" class="w-3 h-3 text-emerald-400"></i>';
+                lucide.createIcons();
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    lucide.createIcons();
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+        }
+
+        function showStatus(type, isVisible = true, text = '') {
+            const container = document.getElementById('status-container');
+            const loading = document.getElementById('status-loading');
+            const result = document.getElementById('status-result');
+            const loadingText = document.getElementById('loading-text');
+
+            if (!isVisible) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            
+            if (type === 'loading') {
+                loading.classList.remove('hidden');
+                result.classList.add('hidden');
+                loadingText.textContent = text;
+            } else {
+                loading.classList.add('hidden');
+                result.classList.remove('hidden');
+                // Trigger animation
+                setTimeout(() => {
+                    result.classList.remove('translate-y-4', 'opacity-0');
+                    result.classList.add('translate-y-0', 'opacity-100');
+                }, 10);
+            }
+        }
+
+        function renderResult(data, isSuccess) {
+            const successPanel = document.getElementById('result-success');
+            const errorPanel = document.getElementById('result-error');
+            const successTitle = document.getElementById('success-title');
+            const successMessage = document.getElementById('success-message');
+            const successDetails = document.getElementById('success-details');
+            const errorTitle = document.getElementById('error-title');
+            const errorMessage = document.getElementById('error-message');
+            const errorHint = document.getElementById('error-hint');
+
+            if (isSuccess) {
+                successPanel.classList.remove('hidden');
+                errorPanel.classList.add('hidden');
+                successTitle.textContent = data.status || "Success";
+                successMessage.textContent = data.message || "";
+                
+                successDetails.innerHTML = '';
+                const fields = [
+                    { key: "fileName", label: "File Name", icon: "file-text" },
+                    { key: "hash", label: "SHA-256 Fingerprint", icon: "fingerprint" },
+                    { key: "uploader", label: "Registered By", icon: "user" },
+                    { key: "timestamp", label: "Timestamp", icon: "calendar" },
+                    { key: "tx_hash", label: "Blockchain Tx", icon: "link-2" }
+                ];
+
+                fields.forEach(field => {
+                    if (data[field.key]) {
+                        const item = document.createElement('div');
+                        item.className = "p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 overflow-hidden";
+                        
+                        let value = data[field.key];
+                        if (field.key === 'timestamp' && !isNaN(value)) {
+                            value = new Date(value * 1000).toLocaleString();
+                        }
+                        
+                        item.innerHTML = `
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2 text-slate-500">
+                                    <i data-lucide="${field.icon}" class="w-3.5 h-3.5"></i>
+                                    <span class="text-[10px] uppercase font-bold tracking-wider">${field.label}</span>
+                                </div>
+                                <button onclick="copyToClipboard('${value}', this)" class="p-1 hover:bg-slate-700/50 rounded transition-colors text-slate-500 hover:text-brand-400">
+                                    <i data-lucide="copy" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                            <p class="text-xs font-mono text-slate-200 break-all">${value}</p>
+                        `;
+                        successDetails.appendChild(item);
+                    }
+                });
+                lucide.createIcons();
+            } else {
+                errorPanel.classList.remove('hidden');
+                successPanel.classList.add('hidden');
+                errorTitle.textContent = data.status || "Operation Failed";
+                errorMessage.textContent = data.message || "An unexpected error occurred.";
+                errorHint.textContent = data.hint || "";
+            }
+            
+            showStatus('result');
+        }
+
+        async function executeAction(type) {
+            const file = files[type];
+            if (!file) {
+                renderResult({
+                    status: "No File Selected",
+                    message: `Please select a file to ${type} first.`
+                }, false);
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const loadingText = type === 'upload' ? "Mining Transaction..." : "Verifying On-Chain...";
+            showStatus('loading', true, loadingText);
+
+            try {
+                const response = await fetch(`/${type}`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                renderResult(data, response.ok && data.success);
+            } catch (error) {
+                renderResult({
+                    status: "Connection Failed",
+                    message: "Could not reach the blockchain gateway. Please check if the backend is running."
+                }, false);
+            }
+        }
+
+        // Drag and Drop implementation
+        ['upload', 'verify'].forEach(type => {
+            const dropzone = document.getElementById(`dropzone-${type}`);
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => {
+                    dropzone.classList.add('dropzone-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => {
+                    dropzone.classList.remove('dropzone-active');
+                }, false);
+            });
+
+            dropzone.addEventListener('drop', e => {
+                const dt = e.dataTransfer;
+                const file = dt.files[0];
+                const input = document.getElementById(`${type}FileInput`);
+                
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                input.files = dataTransfer.files;
+                
+                handleFileSelect(type);
+            }, false);
+        });
+    </script>
+</body>
+</html>
